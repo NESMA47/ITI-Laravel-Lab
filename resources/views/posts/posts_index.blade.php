@@ -2,87 +2,88 @@
 
 @section('content')
 
-<div class="mb-6 flex justify-between items-center">
-    <h1 class="text-2xl font-bold text-gray-900">All Posts</h1>
-    <a href="/posts/create" class="inline-block border-2 border-black bg-yellow-300 px-6 py-2 text-sm font-bold text-black shadow-[4px_4px_0_0] shadow-black hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none transition-all">
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 fw-bold text-dark">All Posts</h1>
+  @can('is-admin')
+    <a href="{{ route('posts.create') }}" class="btn btn-warning fw-bold border border-2 border-dark shadow-sm">
       + Create New Post
     </a>
+    @endcan
 </div>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Title</th>
-            <th>Description</th>
-            <th>View Old</th>
-            <th>View (Ajax)</th>
-            <th>Edit</th>
-            <th>Delete</th>
-            <th>Restore</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach($posts as $post)
-        <tr>
-            <td>{{ $post['title'] }}</td>
-            <td>{{ $post['description'] }}</td>
-            
-            <td><a href="/posts/show/{{ $post['id'] }}" class="btn btn-primary">Show Old</a></td>
+<div class="table-responsive">
+    <table class="table table-striped table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Actions</th>
+                <th style="width: 150px;">Slug</th>
+                <th style="width: 100px;">Image</th>
+            </tr>
+        </thead>
+       <tbody>
+    @foreach($posts as $post)
+    <tr>
+        <td>{{ $post->title }}</td>
+        <td>{{ Str::limit($post->description, 50) }}</td>
+        <td>
+            <div class="d-flex gap-2">
+                <a href="{{ route('posts.show', $post->id) }}" class="btn btn-primary btn-sm">Show</a>
 
-            <td>
-                <view-ajax :id="{{ $post['id'] }}"></view-ajax>
-            </td>
+                @can('update', $post)
+                    <a href="{{ route('posts.edit', $post->id) }}" class="btn btn-warning btn-sm">Edit</a>
+                @endcan
 
-            <td><a href="/posts/{{ $post['id'] }}/edit" class="btn btn-warning">Edit</a></td>
-            
-            <td>
-                <button 
-                    onclick="document.getElementById('confirm-{{ $post->id }}').classList.remove('hidden')" 
-                    class="border-2 border-black bg-red-100 px-3 py-1 text-sm font-bold text-red-900 shadow-[2px_2px_0_0] shadow-black hover:bg-red-200">
-                    Delete
-                </button>
-
-                <div id="confirm-{{ $post->id }}" class="hidden fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm z-[9999]">
-                    <div class="border-4 border-black bg-white p-8 shadow-[10px_10px_0_0_rgba(0,0,0,1)] max-w-sm w-full mx-4 text-center">
-                        <strong class="block text-xl font-black mb-4 uppercase">Confirm Delete</strong>
-                        <p class="mb-6 font-medium">Are you sure you want to delete this post?</p>
-                        
-                        <div class="flex gap-4 justify-center">
-                            <form action="/posts/{{ $post->id }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="border-2 border-black bg-red-600 px-4 py-2 font-bold text-white shadow-[4px_4px_0_0_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">
-                                    Yes, Delete
-                                </button>
-                            </form>
-
-                            <button 
-                                onclick="document.getElementById('confirm-{{ $post->id }}').classList.add('hidden')" 
-                                class="border-2 border-black bg-gray-200 px-4 py-2 font-bold shadow-[4px_4px_0_0_rgba(0,0,0,1)] active:translate-y-1 active:shadow-none">
-                                No, Cancel
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </td>
-
-            <td>
-                @if($post->trashed())
-                    <form action="/posts/{{$post->id}}/restore" method="POST">
+                @can('delete', $post)
+                    <form id="delete-form-{{ $post->id }}" action="{{ route('posts.destroy', $post->id) }}" method="POST">
                         @csrf
-                        @method('PATCH')
-                        <button type="submit" class="border-2 border-black bg-green-300 px-3 py-1 text-xs font-bold shadow-[2px_2px_0_0] shadow-black hover:bg-green-400">
-                            Restore
+                        @method('DELETE')
+                        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDelete({{ $post->id }})">
+                            Delete
                         </button>
                     </form>
-                @endif
-            </td>
-        </tr>
-        @endforeach
-    </tbody>
-</table>
-
-<div class="mt-6">
-    {{$posts->links()}}
+                @endcan
+            </div>
+        </td>
+        <td>{{ $post->slug }}</td>
+        <td>
+            @if($post->image)
+                <img src="{{ asset('storage/' . $post->image) }}" 
+                     alt="Post Image" 
+                     style="width: 80px; height: 80px; object-fit: cover;" 
+                     class="border-2 border-black shadow-[2px_2px_0_0_rgba(0,0,0,1)]">
+            @else
+                <span class="text-gray-400">No Image</span>
+            @endif
+        </td>
+    </tr>
+    @endforeach
+</tbody>
+    </table>
 </div>
+
+<div class="mt-4">
+    {{ $posts->links() }}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    function confirmDelete(postId) {
+        Swal.fire({
+            title: 'Are you sure?',
+            text: "You can restore this post later!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Yes, delete it!',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                document.getElementById('delete-form-' + postId).submit();
+            }
+        })
+    }
+</script>
 @endsection

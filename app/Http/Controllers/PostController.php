@@ -1,23 +1,28 @@
 <?php
 
 namespace App\Http\Controllers;
-
-use Illuminate\Http\Request;
+use App\Http\Requests\StorePostRequest;
+use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
-
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests; 
 class PostController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
 
+
+    use AuthorizesRequests;
    
     
   
 
     public function index()
     {
-              $allPosts = Post::withTrashed()->latest()->paginate(5);
+    $allPosts = Post::latest()->paginate(5);
 
         
     return view('posts.posts_index', ['posts' =>  $allPosts]);
@@ -36,30 +41,20 @@ class PostController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
-    {
-       $request->validate([
-        'title'=>'required|min:5|max:100',
-        'description'=>'required|min:10|max:255'
-       ],
-       [
-       'title.required'=>'Title is required',
-       'description.required'=>'Description is required',
-       ]
-    
-       
-       );
+  public function store(StorePostRequest $request)
+{
+    $data = $request->validated();
+    $data['user_id'] = auth()->id();
 
-        Post::create([
-            'title'=>$request->title,
-            'description'=>$request->description,
-        ]);
-     return redirect()->route('posts.index');   
+    if($request->hasFile('image')){
+        $path = $request->file('image')->store('posts', 'public');
+        $data['image'] = $path; 
     }
 
-    /**
-     * Display the specified resource.
-     */
+    Post::create($data); 
+    return redirect()->route('posts.index');   
+}
+    
     public function show(string $id)
     {
         $post=Post::with('user')->findOrFail($id);
@@ -69,6 +64,7 @@ class PostController extends Controller
                 'description'=>$post->description,
                 'username'    => $post->user->name ?? 'User Not Found',
             'useremail'   => $post->user->email ?? 'N/A',
+'image' => $post->image ? asset('storage/' . $post->image) : null,
             ]);
            
         }
@@ -82,6 +78,7 @@ class PostController extends Controller
     {
         //
                 $post=Post::findOrFail($id);
+                $this->authorize('update', $post);
                 return view('posts.edit', ['post' => $post]);
 
 
@@ -91,25 +88,21 @@ class PostController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
-    {
-        //
-            $request->validate([
-                'title'=>'required|min:5|max:100',
-                'description'=>'required|min:10|max:255'
-               ],
-               [
-               'title.required'=>'Title is required',
-               'description.required'=>'Description is required',
-               ]    );
-                $post=Post::findOrFail($id);
-                $post->update([
-                    'title'=>$request->title,
-                    'description'=>$request->description,
-                ]);
-                return redirect('/posts');
+    public function update(UpdatePostRequest $request, string $id)
+{
+    $data = $request->validated();
+    $post = Post::findOrFail($id);
 
+    if($request->hasFile('image')){
+        if($post->image){
+            Storage::disk('public')->delete($post->image);
+        }
+        $data['image'] = $request->file('image')->store('posts', 'public');
     }
+
+    $post->update($data);
+    return redirect('/posts');
+}
 
     /**
      * Remove the specified resource from storage.
@@ -117,7 +110,11 @@ class PostController extends Controller
     public function destroy(string $id)
     {
         $post= Post::findOrFail($id);
+        $this->authorize('delete', $post);
         $post->delete();
+        if($post->image){
+            Storage::delete($post->image);
+        }
         return redirect('/posts');
     }
     function restore($id){

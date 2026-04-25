@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+    ],
+
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://localhost:11434/api/chat'),
+        'model' => env('OLLAMA_MODEL', 'llama3.2:1b'),
+    ],
+    
+    'huggingface' => [
+    'key' => env('HUGGINGFACE_API_KEY'),
+],
 ];
