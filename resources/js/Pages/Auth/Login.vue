@@ -38,6 +38,13 @@ const submit = () => {
         </div>
 
         <form @submit.prevent="submit">
+          <button 
+    type="button" 
+    onclick="window.location.href='/auth/google'" 
+    class="btn btn-danger w-full py-2 mt-4 text-white font-bold"
+    style="background-color: #db4437; border: none; cursor: pointer;">
+    LOGIN WITH GOOGLE
+</button>
             <div>
                 <InputLabel for="email" value="Email" />
 
@@ -95,6 +102,7 @@ const submit = () => {
                     Log in
                 </PrimaryButton>
             </div>
+  
         </form>
     </GuestLayout>
 </template>

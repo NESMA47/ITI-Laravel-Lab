@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\AIChatController;
-
+use App\Http\Controllers\Auth\GoogleController;
+use Laravel\Socialite\Facades\Socialite;
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -44,5 +45,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/chat', [AIChatController::class, 'index'])->name('chat.index');
     Route::post('/chat', [AIChatController::class, 'send'])->name('chat.send');
     Route::delete('/chat/history', [AIChatController::class, 'clear'])->name('chat.clear');
+
     Route::post('/chat/send', [AIChatController::class, 'sendMessage'])->name('chat.send');
+
 });
+
+
+
+
+Route::get('auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.login');
+Route::get('auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
+
+
+
